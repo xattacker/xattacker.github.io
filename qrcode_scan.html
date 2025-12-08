@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>QRCode 掃描器</title>
+
+<!-- QR Code Library -->
+<script src="https://cdn.jsdelivr.net/npm/jsqr/dist/jsQR.js"></script>
+
+<style>
+  body {
+    margin: 0;
+    background: #000;
+    color: #fff;
+    font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+    text-align: center;
+  }
+
+  #camera {
+    width: 100%;
+    height: auto;
+  }
+
+  .scan-frame {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    width: 60vw;
+    height: 60vw;
+    transform: translate(-50%, -50%);
+    border: 3px solid rgba(0, 255, 0, 0.7);
+    box-sizing: border-box;
+    border-radius: 10px;
+  }
+
+  #result {
+    position: fixed;
+    bottom: 20px;
+    left: 0;
+    right: 0;
+    font-size: 18px;
+  }
+</style>
+</head>
+
+<body>
+
+<video id="camera" autoplay playsinline></video>
+<div class="scan-frame"></div>
+<canvas id="canvas" style="display:none;"></canvas>
+
+<div id="result">正在初始化相機…</div>
+
+<script>
+async function startScan() {
+  const video = document.getElementById("camera");
+  const canvas = document.getElementById("canvas");
+  const ctx = canvas.getContext("2d");
+  const result = document.getElementById("result");
+
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: { ideal: "environment" } }
+    });
+    video.srcObject = stream;
+    result.innerText = "相機啟動中…";
+
+    video.addEventListener("playing", () => {
+      result.innerText = "請將 QRCode 對準框框";
+
+      const scan = () => {
+        if (video.readyState !== video.HAVE_ENOUGH_DATA) {
+          requestAnimationFrame(scan);
+          return;
+        }
+
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+
+        ctx.drawImage(video, 0, 0);
+        const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+
+        const code = jsQR(imageData.data, canvas.width, canvas.height, {
+          inversionAttempts: "dontInvert"
+        });
+
+        if (code) {
+          result.innerText = "掃描成功：" + code.data;
+
+          // 停止相機
+          stream.getTracks().forEach(t => t.stop());
+          return;
+        }
+
+        requestAnimationFrame(scan);
+      };
+
+      scan();
+    });
+
+  } catch (err) {
+    result.innerText = "無法取得相機權限：" + err;
+  }
+}
+
+startScan();
+</script>
+
+</body>
+</html>
