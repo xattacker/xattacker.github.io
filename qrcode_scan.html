@@ -89,8 +89,8 @@ async function startScan() {
           result.innerText = "掃描成功：" + code.data;
 
           // 停止相機
-          stream.getTracks().forEach(t => t.stop());
-          return;
+          //stream.getTracks().forEach(t => t.stop());
+          //return;
         }
 
         requestAnimationFrame(scan);
